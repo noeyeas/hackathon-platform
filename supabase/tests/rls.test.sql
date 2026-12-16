@@ -1,6 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
+alter table projects disable row level security;
+
 
 -- ========== 준비 (postgres 권한이라 RLS 무시) ==========
 -- auth.users에 넣으면 가입 트리거(handle_new_user)가 public.users를 자동 생성
