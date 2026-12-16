@@ -15,7 +15,14 @@ begin
   if n > 0 then
     raise notice 'decks 버킷에 %개의 파일이 남아 있어 삭제를 건너뜁니다. 수동 확인 필요.', n;
   else
-    delete from storage.buckets where id = 'decks';
-    raise notice 'decks 버킷을 삭제했습니다.';
+    begin
+      delete from storage.buckets where id = 'decks';
+      raise notice 'decks 버킷을 삭제했습니다.';
+    exception when insufficient_privilege then
+      -- 최신 Supabase Storage 는 SQL 로 버킷을 지우는 것을 막는다(42501,
+      -- Storage API 로만 삭제 허용). 새로 만드는 로컬·CI DB 에서는 빈 버킷이
+      -- 남아도 해가 없으므로, 마이그레이션 전체를 멈추지 않고 건너뛴다.
+      raise notice 'decks 버킷 직접 삭제가 막혀 건너뜁니다. 필요하면 Storage API 로 정리할 것.';
+    end;
   end if;
 end $$;
