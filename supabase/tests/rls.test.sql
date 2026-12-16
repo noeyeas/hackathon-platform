@@ -1,7 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
-alter table projects disable row level security;
 
 
 -- ========== 준비 (postgres 권한이라 RLS 무시) ==========
