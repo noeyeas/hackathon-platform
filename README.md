@@ -39,7 +39,7 @@
 인공지능융합대학 학생회 **하성 회장**으로 대회를 주최하면서, 운영 플랫폼의 **기획 · 개발을 혼자 맡고**, 대회 운영에 직접 사용했습니다.
 
 - **기획** — 구글 폼 · 스프레드시트 · 단톡방에 흩어져 있던 운영 업무를 분석해 *참가자 · 운영진 · 전시장 주민* 세 역할의 화면으로 재설계
-- **개발** — Next.js + Supabase 풀스택 구현, RLS 기반 권한 설계, PGlite로 DB 정책 자동 테스트
+- **개발** — Next.js + Supabase 풀스택 구현, RLS 기반 권한 설계, PGlite · pgTAP으로 순위 뷰와 RLS 정책 자동 테스트
 - **배포** — 대회 전용 도메인 `kw-hackathon.co.kr` 을 구매해 DNS를 연결하고, Vercel(서울 리전)에 배포해 실서비스로 공개
 - **운영** — 대회 기간 동안 공지 · 팀 관리 · 제출 마감 · 점수 입력 · 결과 공개를 직접 운영하며 실시간으로 수정 배포
 
@@ -73,7 +73,7 @@ Supabase의 anon key는 공개 값이라, 누구나 REST API를 직접 호출할
 → "전부 잠그고 필요한 컬럼만 여는" 방식으로 권한 모델을 다시 세우고, 막은 뒤 깨진 집계는 전용 뷰로 읽기 경로를 다시 설계했습니다. 이 과정이 마이그레이션 64개에 보안 이력으로 남아 있습니다.
 
 ### 2. 목(mock)이 아닌 진짜 Postgres로 보안 정책 테스트
-RLS와 집계 로직은 목으로는 검증할 수 없어, **PGlite(인메모리 Postgres)** 에 실제 마이그레이션을 올려 권한 · 순위 · 마감 · 투표 로직을 `node --test`로 검증했습니다.
+RLS와 집계 로직은 목으로는 검증할 수 없어, 순위 뷰는 마이그레이션의 뷰 SQL을 그대로 **PGlite(인메모리 Postgres)** 에 올려 `node --test`로, RLS 정책은 로컬 Supabase에 마이그레이션 64개를 적용한 뒤 **pgTAP**으로 역할별 허용 · 거부를 검증합니다. RLS 테스트는 GitHub Actions에서 push마다 자동으로 돌아갑니다.
 
 ### 3. 대회 당일을 버티는 운영 설계
 - 운영진이 만질 스위치를 **단계 하나 + 제출/수정 토글**로 줄여 실수 여지를 없앰
@@ -93,7 +93,7 @@ RLS와 집계 로직은 목으로는 검증할 수 없어, **PGlite(인메모리
 | Frontend | Next.js 16 (App Router, Server Components), React 19, TypeScript, Tailwind CSS |
 | Backend | Next.js Server Actions · Route Handlers |
 | Database | Supabase (PostgreSQL · Auth · RLS · 컬럼 GRANT · View) |
-| Test | `node --test` + PGlite |
+| Test | `node --test` + PGlite, pgTAP + GitHub Actions |
 | Infra | Vercel (서울 리전, Cron), Supabase, 커스텀 도메인 (kw-hackathon.co.kr) |
 
 ---
@@ -109,5 +109,6 @@ RLS와 집계 로직은 목으로는 검증할 수 없어, **PGlite(인메모리
 ## 📚 더 보기
 
 - 📐 [개발 · 운영 문서](docs/DEVELOPMENT.md) — 아키텍처, 점수 산정 공식, 트러블슈팅 9건 상세, 실행 방법, 운영 매뉴얼
+- 🧭 [아키텍처 · 코드 읽기 가이드](docs/ARCHITECTURE.md) — 요청 경로와 방어선 3겹, 핵심 흐름 5개를 파일 단위로, 설계 판단, 테스트 전략, 알려진 한계
 - 🌐 [kw-hackathon.co.kr](https://www.kw-hackathon.co.kr)
 - 🏅 [최종 결과 페이지](https://www.kw-hackathon.co.kr/results)

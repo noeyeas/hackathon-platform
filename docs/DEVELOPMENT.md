@@ -65,7 +65,7 @@
 | **Styling** | Tailwind CSS 3, Pretendard / Archivo Black 로컬 폰트 |
 | **Backend** | Next.js Server Actions, Route Handlers |
 | **Database** | Supabase (PostgreSQL · Auth · **RLS** · Service Role) |
-| **Test** | `node --test` + PGlite (인메모리 Postgres 로 RLS·집계 검증) |
+| **Test** | `node --test` + PGlite (순위 뷰), pgTAP + GitHub Actions (RLS 정책) |
 | **Deployment** | Vercel (프론트·서버), Supabase (DB), Cron 헬스체크 |
 
 ---
@@ -108,7 +108,7 @@ test/                 rankings · scoring · submitWindow · viewerHash · forma
 | **앱 검증이 아닌 RLS 로 방어** | `anon` 키가 클라이언트에 노출되는 구조라 누구나 PostgREST 를 직접 호출할 수 있습니다. 앱 코드의 검증은 우회 가능하므로 최종 방어선을 DB 에 뒀습니다. |
 | **Service Role 은 서버 전용** | 순위·주민 득표수처럼 종료 전까지 새면 안 되는 값은 RLS 로 완전히 잠그고, 운영진 화면만 서버에서 Service Role 로 읽습니다. |
 | **주민 투표는 1회용 QR 투표권** | 로그인을 요구하면 전시장에서 아무도 투표하지 않고, 그냥 열어두면 중복 투표를 막을 수 없습니다. 종이 투표권 한 장 = 코드 한 개로 1인 n표를 DB 가 보장합니다 (0045). 다만 2026 대회 현장에서는 코인 수동 투표로 진행했습니다. |
-| **PGlite 로 테스트** | RLS·집계 로직은 목(mock)으로는 검증이 안 됩니다. 인메모리 Postgres 에 실제 마이그레이션을 얹어 정책 자체를 테스트합니다. |
+| **진짜 Postgres 로 테스트** | 집계 로직과 RLS 는 목(mock)으로는 검증이 안 됩니다. 순위 뷰는 마이그레이션의 뷰 SQL 을 PGlite(인메모리 Postgres)에서, RLS 정책은 로컬 Supabase 에 마이그레이션 전체를 적용해 pgTAP 으로 테스트합니다 ([ARCHITECTURE.md 5장](ARCHITECTURE.md#5-테스트-전략)). |
 | **단계(phase) 하나로 전 사이트 제어** | 대회 당일 운영진이 만질 스위치를 하나로 줄여, 화면별 개별 토글을 잘못 건드릴 여지를 없앴습니다. |
 
 ---
@@ -248,7 +248,8 @@ cp .env.local.example .env.local
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # RLS·집계 테스트 (PGlite)
+npm test        # lib 단위 테스트 + 순위 뷰 테스트 (PGlite)
+                # RLS 정책 테스트(pgTAP)는 GitHub Actions db-tests 에서 자동 실행
 ```
 
 ### 7-4. 운영자 / 심사위원 지정
